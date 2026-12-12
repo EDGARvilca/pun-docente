@@ -4,6 +4,7 @@ const user = useSupabaseUser()
 
 <template>
   <section class="space-y-6 py-6">
+    <Mascota mood="celebrando" :size="96" class="text-primary" />
     <h1 class="text-3xl font-bold leading-tight">Prepárate para la Prueba Nacional resolviendo casos de aula</h1>
     <p class="text-lg text-muted">
       Practica con preguntas tipo PUN, recibe la explicación de cada alternativa y mira tu puntaje proyectado

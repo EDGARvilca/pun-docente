@@ -41,6 +41,7 @@ async function withEmail() {
 <template>
   <section class="max-w-sm mx-auto space-y-6 py-6">
     <h1 class="text-2xl font-bold">Ingresar</h1>
+    <MascotaDice mood="feliz" :size="56">¡Hola! Soy Yachi. Ingresa con tu correo y te mando un enlace para entrar, sin contraseñas.</MascotaDice>
     <UButton block size="lg" color="neutral" variant="outline" icon="i-simple-icons-google" :loading="loading" @click="withGoogle">
       Continuar con Google
     </UButton>
