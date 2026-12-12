@@ -8,6 +8,11 @@ export default defineNuxtConfig({
   css: ['~/assets/css/main.css'],
 
   app: {
+    // Carpeta de archivos distinta en cada despliegue. Vite no siempre cambia el
+    // nombre de un archivo cuando cambia su contenido (la lista de dependencias se
+    // añade después del hash) y el navegador lo guarda como inmutable: con SRI eso
+    // rompía la página tras un despliegue. Con una carpeta por versión no se mezclan.
+    buildAssetsDir: `/_nuxt/${(process.env.VERCEL_GIT_COMMIT_SHA || 'local').slice(0, 8)}/`,
     head: {
       htmlAttrs: { lang: 'es-PE' },
       title: 'PUN Docente (beta)',
