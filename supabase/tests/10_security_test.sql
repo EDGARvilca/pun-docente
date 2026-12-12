@@ -109,6 +109,21 @@ begin
   if (public.projected_score()->>'score') is null then raise exception 'FALLO: sin puntaje'; end if;
   if (public.dashboard()->'enrollment') is null then raise exception 'FALLO: dashboard sin matrícula'; end if;
   if (public.export_my_data()->'attempts') = '[]'::jsonb then raise exception 'FALLO: exportación vacía'; end if;
+  -- Camino de estudio: racha >= 1 hoy y temas de la especialidad (CyT) presentes
+  if (public.my_journey()->>'streak')::int < 1 then raise exception 'FALLO: racha no cuenta hoy'; end if;
+  if jsonb_array_length(public.my_journey()->'topics') < 4 then raise exception 'FALLO: faltan temas en el camino'; end if;
+  if exists (select 1 from jsonb_array_elements(public.my_journey()->'topics') t where t->>'name' = 'Didáctica de la Matemática') then
+    raise exception 'FALLO: muestra temas de otra especialidad'; end if;
+end $$;
+-- Práctica por tema: solo preguntas de ese tema
+do $$
+declare v_s uuid; n int;
+begin
+  v_s := public.start_topic_practice('00000000-0000-4000-8000-000000000301');
+  select count(*) into n from public.study_sessions s, unnest(s.item_ids) x(i)
+    join public.items it on it.id = x.i
+   where s.id = v_s and it.topic_id <> '00000000-0000-4000-8000-000000000301';
+  if n > 0 then raise exception 'FALLO: práctica por tema mezcla otros temas'; end if;
 end $$;
 reset role;
 

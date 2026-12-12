@@ -42,3 +42,22 @@ export const ERROR_TAGS = [
   { value: 'tiempo', label: 'Me faltó tiempo' },
   { value: 'otro', label: 'Otro motivo' },
 ] as const
+
+export interface JourneyTopic {
+  id: string, name: string, section: string, section_slug: string, exam_pct: number,
+  items: number, attempts: number, mastery: number,
+  evidence: 'sin datos' | 'limitada' | 'media' | 'buena', last_at: string | null
+}
+export interface Journey {
+  streak: number, daily_minutes: number, minutes_today: number,
+  week: { day: string, minutes: number }[],
+  active_session: { id: string, kind: SessionData['kind'], answered: number, total: number } | null
+  topics: JourneyTopic[]
+}
+/** Nivel de dominio legible a partir de la probabilidad estimada de acierto */
+export function masteryLevel(t: Pick<JourneyTopic, 'attempts' | 'mastery'>) {
+  if (t.attempts === 0) return { label: 'Sin empezar', color: 'neutral' as const, step: 0 }
+  if (t.mastery >= 0.8) return { label: 'Dominado', color: 'success' as const, step: 3 }
+  if (t.mastery >= 0.6) return { label: 'En camino', color: 'primary' as const, step: 2 }
+  return { label: 'Por reforzar', color: 'warning' as const, step: 1 }
+}

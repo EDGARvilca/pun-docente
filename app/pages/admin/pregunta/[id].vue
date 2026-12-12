@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { z } from 'zod'
 
-definePageMeta({ middleware: ['access', 'staff'] })
+definePageMeta({ middleware: ['access', 'staff'], layout: 'app' })
 const route = useRoute()
 const supabase = useSupabaseClient()
 const toast = useToast()

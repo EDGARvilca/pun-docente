@@ -2,7 +2,7 @@
 import type { SessionData, SessionReport } from '#shared/types'
 import { KIND_LABEL, ERROR_TAGS } from '#shared/types'
 
-definePageMeta({ middleware: ['access'] })
+definePageMeta({ middleware: ['access'], layout: 'app' })
 const route = useRoute()
 const supabase = useSupabaseClient()
 const toast = useToast()
@@ -81,11 +81,31 @@ async function tag(attemptId: string, value: string) {
 }
 
 const report = computed<SessionReport | null>(() => session.value?.report ?? null)
+
+// Mensajes de Yachi: variados para que no suene robótico
+const BIEN = ['¡Bien ahí! Leíste el caso con criterio.', '¡Exacto! Así se razona en la prueba.', '¡Muy bien! Esa es la que pide el caso.', '¡Eso! Vas sumando puntos.']
+const MAL = ['Casi. Este distractor engaña a muchos; mira por qué.', 'No te preocupes, de los errores se aprende más. Revisemos juntos.', 'Uy, esta era tramposa. Mira la explicación y vuelve a intentarlo en el repaso.', 'Tranquilo, para eso practicamos. Fíjate qué pedía exactamente el caso.']
+const pick = (arr: string[], seed: string) => arr[[...seed].reduce((a, c) => a + c.charCodeAt(0), 0) % arr.length]!
+const reaction = computed(() => {
+  const a = item.value?.answer
+  if (!reveal.value || !a || a.is_correct === undefined) return null
+  return a.is_correct
+    ? { mood: 'celebrando' as const, text: pick(BIEN, item.value!.id) }
+    : { mood: 'empatico' as const, text: pick(MAL, item.value!.id) }
+})
+const closing = computed(() => {
+  const r = report.value
+  if (!r || !r.total) return null
+  const pct = r.correct / r.total
+  if (pct >= 0.8) return { mood: 'celebrando' as const, text: `¡Excelente sesión! ${r.correct} de ${r.total}. A este ritmo llegas muy bien a la prueba.` }
+  if (pct >= 0.5) return { mood: 'animando' as const, text: `¡Buen trabajo! ${r.correct} de ${r.total}. Revisa las que fallaste: ahí están tus puntos más fáciles de ganar.` }
+  return { mood: 'empatico' as const, text: `${r.correct} de ${r.total}. Hoy costó, y está bien: cada error que entiendes ya no lo repites. Marca por qué fallaste y te armo el repaso.` }
+})
 </script>
 
 <template>
   <div v-if="session" class="space-y-5">
-    <header class="flex items-center justify-between gap-2 sticky top-0 bg-default/95 py-2 z-10">
+    <header class="flex items-center justify-between gap-2 sticky top-14 bg-default/95 py-2 z-10">
       <div>
         <p class="text-sm text-muted">{{ KIND_LABEL[session.kind] }}</p>
         <p class="font-semibold tabular-nums">{{ answeredCount }} / {{ session.items.length }} respondidas</p>
@@ -97,6 +117,14 @@ const report = computed<SessionReport | null>(() => session.value?.report ?? nul
 
     <!-- Informe al terminar -->
     <UCard v-if="report">
+      <MascotaDice v-if="closing" :mood="closing.mood" :size="76" class="mb-4">
+        <p class="font-medium">{{ closing.text }}</p>
+      </MascotaDice>
+      <div class="grid grid-cols-3 gap-2 text-center mb-4">
+        <div class="rounded-lg bg-elevated p-2"><p class="text-2xl font-bold tabular-nums">{{ report.correct }}/{{ report.total }}</p><p class="text-xs text-muted">aciertos</p></div>
+        <div class="rounded-lg bg-elevated p-2"><p class="text-2xl font-bold tabular-nums">{{ report.answered }}</p><p class="text-xs text-muted">respondidas</p></div>
+        <div class="rounded-lg bg-elevated p-2"><p class="text-2xl font-bold tabular-nums">{{ report.avg_seconds ?? '–' }}s</p><p class="text-xs text-muted">por pregunta</p></div>
+      </div>
       <h1 class="text-xl font-bold">Resultado: {{ report.correct }} de {{ report.total }}</h1>
       <ul class="mt-3 space-y-1">
         <li v-for="s in report.by_section" :key="s.slug" class="flex justify-between gap-2 text-sm">
@@ -123,7 +151,10 @@ const report = computed<SessionReport | null>(() => session.value?.report ?? nul
           placeholder="Elige un motivo" class="w-full" @update:model-value="(v: string) => tag(item!.answer!.attempt_id, v)" />
       </UFormField>
 
-      <TutorPanel v-if="reveal && item.answer" :item-id="item.id" />
+      <MascotaDice v-if="reaction" :key="item.id" :mood="reaction.mood" :size="52">
+        <p>{{ reaction.text }} ¿Quieres que te lo explique?</p>
+      </MascotaDice>
+      <TutorPanel v-if="reveal && item.answer" :item-id="item.id" :wrong="item.answer.is_correct === false" />
 
       <div class="flex gap-2">
         <UButton variant="outline" :disabled="current === 0" icon="i-lucide-chevron-left" @click="current--">Anterior</UButton>

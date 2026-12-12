@@ -1,5 +1,5 @@
 <script setup lang="ts">
-definePageMeta({ middleware: ['access'] })
+definePageMeta({ middleware: ['access'], layout: 'app' })
 const supabase = useSupabaseClient()
 const user = useSupabaseUser()
 const toast = useToast()
