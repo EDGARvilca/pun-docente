@@ -21,7 +21,8 @@
     "tailwindcss": "^4.3.5",
     "vue": "^3.5.46",
     "vue-router": "^5.5.3",
-    "zod": "^4.6.7"
+    "zod": "^4.6.7",
+    "h3": "^1.15.11"
   },
   "devDependencies": {
     "@nuxt/eslint": "^1.17.0",
@@ -31,5 +32,15 @@
     "typescript": "^5.9.3",
     "vitest": "^5.1.2",
     "vue-tsc": "^3.4.1"
-  }
+  },
+  "pnpm": {
+    "packageExtensions": {
+      "@nuxtjs/supabase": {
+        "dependencies": {
+          "h3": "^1.15.11"
+        }
+      }
+    }
+  },
+  "packageManager": "pnpm@10.28.0"
 }

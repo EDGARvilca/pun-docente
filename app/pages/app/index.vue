@@ -167,8 +167,8 @@ async function start(kind: SessionData['kind'], topicId?: string) {
           <div class="mt-3 flex items-end justify-between gap-1 h-20" role="img"
             :aria-label="`Minutos por día: ${journey.week.map(w => w.minutes).join(', ')}`">
             <div v-for="w in journey.week" :key="w.day" class="flex flex-1 flex-col items-center gap-1">
-              <div class="w-full rounded-t bg-primary/80" :style="{ height: `${Math.max(4, Math.min(64, (w.minutes / Math.max(1, journey.daily_minutes)) * 64))}px` }"
-                :class="w.minutes ? '' : 'bg-accented'" />
+              <div class="w-full rounded-t" :style="{ height: `${Math.max(4, Math.min(64, (w.minutes / Math.max(1, journey.daily_minutes)) * 64))}px` }"
+                :class="w.minutes ? 'bg-primary/80' : 'bg-accented'" />
               <span class="text-[10px] text-muted">{{ new Date(w.day + 'T12:00:00').toLocaleDateString('es-PE', { weekday: 'narrow' }) }}</span>
             </div>
           </div>

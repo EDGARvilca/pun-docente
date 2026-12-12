@@ -62,7 +62,7 @@ async function practice(t: JourneyTopic) {
               <UBadge size="sm" variant="subtle" :color="evidenceColor[t.evidence]">Evidencia {{ t.evidence }}</UBadge>
             </div>
             <div class="mt-2 flex items-center gap-2">
-              <UProgress :model-value="Math.round(t.mastery * 100)" size="sm" :color="masteryLevel(t).color" class="max-w-56" :aria-label="`Dominio ${Math.round(t.mastery * 100)}%`" />
+              <UProgress :model-value="t.attempts ? Math.round(t.mastery * 100) : 0" size="sm" :color="masteryLevel(t).color" class="max-w-56" :aria-label="`Dominio ${Math.round(t.mastery * 100)}%`" />
               <span class="text-xs tabular-nums">{{ t.attempts ? `${Math.round(t.mastery * 100)}% · ${masteryLevel(t).label}` : 'Sin empezar' }}</span>
             </div>
           </div>

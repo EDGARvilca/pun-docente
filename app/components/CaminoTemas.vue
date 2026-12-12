@@ -14,7 +14,7 @@ const groups = computed(() => {
   return out
 })
 const offsets = ['sm:ml-0', 'sm:ml-16', 'sm:ml-28', 'sm:ml-16']
-const ring = (t: JourneyTopic) => `conic-gradient(var(--ui-primary) ${Math.round(t.mastery * 100)}%, var(--ui-bg-accented) 0)`
+const ring = (t: JourneyTopic) => `conic-gradient(var(--ui-primary) ${t.attempts ? Math.round(t.mastery * 100) : 0}%, var(--ui-bg-accented) 0)`
 </script>
 
 <template>
@@ -31,7 +31,8 @@ const ring = (t: JourneyTopic) => `conic-gradient(var(--ui-primary) ${Math.round
               <UIcon v-else-if="masteryLevel(t).step === 3" name="i-lucide-star" class="size-6 text-success" />
               <UIcon v-else-if="t.id === nextId" name="i-lucide-play" class="size-6 text-primary" />
               <UIcon v-else-if="!t.items" name="i-lucide-lock" class="size-5 text-muted" />
-              <span v-else class="text-sm font-bold tabular-nums">{{ Math.round(t.mastery * 100) }}%</span>
+              <span v-else-if="t.attempts" class="text-sm font-bold tabular-nums">{{ Math.round(t.mastery * 100) }}%</span>
+              <UIcon v-else name="i-lucide-sprout" class="size-6 text-muted" />
             </span>
             <span v-if="t.id === nextId" class="absolute -top-2 -right-2 rounded-full bg-primary px-1.5 text-[10px] font-bold text-inverted">AHORA</span>
           </button>
