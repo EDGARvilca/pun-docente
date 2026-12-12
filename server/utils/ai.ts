@@ -56,33 +56,37 @@ async function* streamAnthropic(req: AiRequest): AsyncGenerator<AiEvent> {
 }
 
 async function* streamGemini(req: AiRequest): AsyncGenerator<AiEvent> {
-  const body = JSON.stringify({
+  const makeBody = (model: string, thinking: boolean) => JSON.stringify({
     systemInstruction: { parts: [{ text: req.system }] },
     contents: req.messages.map(m => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content }] })),
-    generationConfig: { maxOutputTokens: req.maxTokens },
+    generationConfig: {
+      maxOutputTokens: req.maxTokens,
+      // Menos "pensamiento" = respuesta mucho más rápida; para un tutor basta.
+      ...(thinking ? { thinkingConfig: { thinkingLevel: model.includes('lite') ? 'minimal' : 'low' } } : {}),
+    },
   })
-  // El nivel gratuito de Gemini se satura a menudo (503). Reintentamos con espera
-  // y, si sigue fallando, pasamos a un modelo alternativo antes de rendirnos.
+  // El nivel gratuito de Gemini se satura a menudo (503) y cada 503 tarda varios
+  // segundos: pasamos de inmediato al siguiente modelo en vez de insistir con el mismo.
   const models = [req.model, ...(req.fallbackModels ?? []).filter(m => m && m !== req.model)]
   let res: Response | null = null
   let lastStatus = 0
-  outer: for (const model of models) {
-    for (let attempt = 0; attempt < 2; attempt++) {
+  outer: for (const [i, model] of models.entries()) {
+    for (const thinking of [true, false]) {
       const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:streamGenerateContent?alt=sse`
       const r = await fetch(url, {
         method: 'POST',
-        signal: AbortSignal.any([req.signal, AbortSignal.timeout(60_000)]),
+        signal: AbortSignal.any([req.signal, AbortSignal.timeout(45_000)]),
         headers: { 'content-type': 'application/json', 'x-goog-api-key': req.apiKey },
-        body,
+        body: makeBody(model, thinking),
       })
       if (r.ok && r.body) { res = r; break outer }
       lastStatus = r.status
       await r.body?.cancel().catch(() => {})
-      console.warn('gemini', model, r.status, `intento ${attempt + 1}`)
-      // 400/401/403/404: no sirve reintentar el mismo modelo
-      if (!RETRYABLE.has(r.status)) break
-      if (attempt === 0) await sleep(700 + Math.random() * 600)
+      console.warn('gemini', model, r.status, thinking ? 'con thinkingConfig' : 'sin thinkingConfig')
+      // Un 400 puede ser porque el modelo no acepta thinkingConfig: probamos sin él.
+      if (r.status !== 400) break
     }
+    if (RETRYABLE.has(lastStatus) && i < models.length - 1) await sleep(200)
   }
   if (!res?.body) throw new Error(`gemini ${lastStatus}`)
 
