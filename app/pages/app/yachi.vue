@@ -49,7 +49,7 @@ watch(() => messages.value.map(m => m.content.length).join(), async () => {
         <p v-if="m.role === 'user'" class="ml-auto max-w-[85%] w-fit whitespace-pre-line rounded-2xl rounded-br-sm bg-primary text-inverted px-4 py-2">{{ m.content }}</p>
         <div v-else class="space-y-2">
           <MascotaDice :mood="m.content ? 'feliz' : 'pensando'" :size="44">
-            <p class="whitespace-pre-line">{{ m.content || 'Déjame pensar…' }}</p>
+            <YachiTexto v-if="m.content" :text="m.content" /><p v-else class="animate-pulse">Déjame pensar…</p>
           </MascotaDice>
           <div v-if="i === messages.length - 1 && m.content && !loading" class="flex flex-wrap gap-2 pl-14">
             <UButton v-for="f in followUps" :key="f" size="xs" variant="soft" @click="send(f)">{{ f }}</UButton>

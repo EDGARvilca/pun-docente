@@ -26,7 +26,7 @@ defineExpose({ send })
         <template v-for="(m, i) in messages" :key="i">
           <p v-if="m.role === 'user'" class="ml-10 whitespace-pre-line rounded-2xl rounded-br-sm bg-primary/10 px-4 py-2 text-sm">{{ m.content }}</p>
           <MascotaDice v-else :mood="m.content ? 'feliz' : 'pensando'" :size="40">
-            <p class="whitespace-pre-line">{{ m.content || 'Déjame pensar…' }}</p>
+            <YachiTexto v-if="m.content" :text="m.content" /><p v-else class="animate-pulse">Déjame pensar…</p>
           </MascotaDice>
         </template>
       </div>

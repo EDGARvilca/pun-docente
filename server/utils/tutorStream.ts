@@ -53,6 +53,7 @@ export async function streamTutorReply(event: H3Event, opts: {
         for await (const ev of streamAi({
           provider: config.aiProvider, model: config.aiModel, apiKey: config.aiApiKey,
           system: opts.system, messages: opts.messages, maxTokens: 4000, signal: abort.signal,
+          fallbackModels: String(config.aiFallbackModels || '').split(',').map(s => s.trim()),
         })) {
           if (ev.type === 'text') { full += ev.text; controller.enqueue(encoder.encode(ev.text)) }
           else if (ev.type === 'refusal') refused = true
@@ -74,7 +75,9 @@ export async function streamTutorReply(event: H3Event, opts: {
         ] as never)
       } catch (err) {
         console.error('tutor error', (err as Error)?.message?.slice(0, 80))
-        if (!full) controller.enqueue(encoder.encode('Yachi no está disponible en este momento. Inténtalo en unos minutos.'))
+        if (!full) controller.enqueue(encoder.encode('Uy, ahora mismo hay mucha gente hablando conmigo y no te escuché bien. ¿Me lo repites en un minuto? (Esta consulta no se descuenta.)'))
+        else controller.enqueue(encoder.encode('\n\n_(Se cortó mi respuesta. Si quieres, pídeme que continúe.)_'))
+        if (!full) await admin.rpc('ai_refund', { p_user_id: opts.userId } as never).then(() => {}, () => {})
       } finally {
         controller.close()
       }

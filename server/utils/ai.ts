@@ -19,7 +19,12 @@ export interface AiRequest {
   messages: ChatMsg[]
   maxTokens: number
   signal: AbortSignal
+  /** Modelos alternativos si el principal está saturado (503/429/500). */
+  fallbackModels?: string[]
 }
+
+const RETRYABLE = new Set([429, 500, 502, 503, 504])
+const sleep = (ms: number) => new Promise(r => setTimeout(r, ms))
 
 export function streamAi(req: AiRequest): AsyncGenerator<AiEvent> {
   if (req.provider === 'anthropic') return streamAnthropic(req)
@@ -51,18 +56,35 @@ async function* streamAnthropic(req: AiRequest): AsyncGenerator<AiEvent> {
 }
 
 async function* streamGemini(req: AiRequest): AsyncGenerator<AiEvent> {
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(req.model)}:streamGenerateContent?alt=sse`
-  const res = await fetch(url, {
-    method: 'POST',
-    signal: AbortSignal.any([req.signal, AbortSignal.timeout(60_000)]),
-    headers: { 'content-type': 'application/json', 'x-goog-api-key': req.apiKey },
-    body: JSON.stringify({
-      systemInstruction: { parts: [{ text: req.system }] },
-      contents: req.messages.map(m => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content }] })),
-      generationConfig: { maxOutputTokens: req.maxTokens },
-    }),
+  const body = JSON.stringify({
+    systemInstruction: { parts: [{ text: req.system }] },
+    contents: req.messages.map(m => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content }] })),
+    generationConfig: { maxOutputTokens: req.maxTokens },
   })
-  if (!res.ok || !res.body) throw new Error(`gemini ${res.status}`)
+  // El nivel gratuito de Gemini se satura a menudo (503). Reintentamos con espera
+  // y, si sigue fallando, pasamos a un modelo alternativo antes de rendirnos.
+  const models = [req.model, ...(req.fallbackModels ?? []).filter(m => m && m !== req.model)]
+  let res: Response | null = null
+  let lastStatus = 0
+  outer: for (const model of models) {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:streamGenerateContent?alt=sse`
+      const r = await fetch(url, {
+        method: 'POST',
+        signal: AbortSignal.any([req.signal, AbortSignal.timeout(60_000)]),
+        headers: { 'content-type': 'application/json', 'x-goog-api-key': req.apiKey },
+        body,
+      })
+      if (r.ok && r.body) { res = r; break outer }
+      lastStatus = r.status
+      await r.body?.cancel().catch(() => {})
+      console.warn('gemini', model, r.status, `intento ${attempt + 1}`)
+      // 400/401/403/404: no sirve reintentar el mismo modelo
+      if (!RETRYABLE.has(r.status)) break
+      if (attempt === 0) await sleep(700 + Math.random() * 600)
+    }
+  }
+  if (!res?.body) throw new Error(`gemini ${lastStatus}`)
 
   const usage: Usage = { input: 0, output: 0, cacheRead: 0 }
   let blocked = false

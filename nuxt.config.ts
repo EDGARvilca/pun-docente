@@ -37,6 +37,7 @@ export default defineNuxtConfig({
     // NUXT_AI_MODEL=claude-opus-5-5, precios 4 / 20 USD por millón de tokens.
     aiProvider: 'gemini',          // NUXT_AI_PROVIDER: gemini | anthropic
     aiModel: 'gemini-3.8-flash',   // NUXT_AI_MODEL
+    aiFallbackModels: 'gemini-3.6-flash,gemini-3.5-flash-lite', // NUXT_AI_FALLBACK_MODELS (si el principal se satura)
     aiApiKey: '',                  // NUXT_AI_API_KEY (solo servidor)
     aiInputUsdPerMtok: 0,          // NUXT_AI_INPUT_USD_PER_MTOK (0 en nivel gratuito)
     aiOutputUsdPerMtok: 0,         // NUXT_AI_OUTPUT_USD_PER_MTOK
