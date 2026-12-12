@@ -1,0 +1,13 @@
+@import "tailwindcss";
+@import "@nuxt/ui";
+
+@theme {
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+:root {
+  --ui-primary: var(--ui-color-primary-700);
+}
+
+/* Lectura cómoda en celular */
+.prose-case { font-size: 1.0625rem; line-height: 1.65; }
